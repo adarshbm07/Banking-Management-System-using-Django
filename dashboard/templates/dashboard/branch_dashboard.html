@@ -1,0 +1,201 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Branch Dashboard</title>
+
+    <link rel="stylesheet" href="{% static 'css/branch_dashboard.css' %}">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <h1>Welcome, {{ branch.BranchName }}</h1>
+        <a href="{% url 'branch_logout' %}">
+            <button class="logout-btn">Logout</button>
+        </a>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h2>Navigation</h2>
+            <div class="sidebar-buttons">
+                {% for item in menu_items %}
+                    <button class="fetch-data" data-type="{{ item }}">{{ item|title }}</button>
+                {% empty %}
+                    <p style="color: red;">No menu items available</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <h2>Branch Details</h2>
+            <p><strong>Branch ID:</strong> {{ branch.BranchID }}</p>
+            <p><strong>Location:</strong> {{ branch.Location }}</p>
+            <p><strong>Contact:</strong> {{ branch.ContactNumber }}</p>
+
+            <div id="data-display">
+                <p>Select a category to view details.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            // Attach event listeners to buttons
+            $(".fetch-data").click(function () {
+                let dataType = $(this).data("type");
+                fetchBranchData(dataType);
+            });
+        });
+
+        function fetchBranchData(dataType) {
+            $("#data-display").html('<p style="color: blue;">Loading...</p>');
+
+            $.ajax({
+                url: `/dashboard/branch_data/${dataType}/`,
+                method: "GET",
+                dataType: "json",
+                success: function (response) {
+                    console.log(`Data received for ${dataType}:`, response);
+
+                    if (response.error) {
+                        $("#data-display").html(`<p style="color:red;">${response.error}</p>`);
+                        return;
+                    }
+
+                    if (!response || response.length === 0) {
+                        $("#data-display").html('<p style="color:red;">No data found.</p>');
+                        return;
+                    }
+
+                    displayData(response, dataType);
+                },
+                error: function (xhr) {
+                    console.error(`AJAX Error fetching ${dataType}:`, xhr.responseText);
+                    $("#data-display").html('<p style="color: red;">Error loading data. Please check the console.</p>');
+
+                    // Redirect to login page if session expired
+                    if (xhr.status === 403 || xhr.responseText.includes("Session expired") || xhr.responseText.includes("Login")) {
+                        alert("Session expired. Redirecting to login page.");
+                        window.location.href = "/auth/branch_login/";  // ✅ Correct redirect
+                    }
+                }
+            });
+        }
+
+        function displayData(data, dataType) {
+            if (!data || data.length === 0) {
+                $("#data-display").html(`<p style="color:red;">No ${dataType} data found.</p>`);
+                return;
+            }
+
+            let table = `<h3>${capitalize(dataType)} Data</h3>`;
+            table += `<table border="1"><thead><tr>`;
+
+            // Generate table headers dynamically
+            Object.keys(data[0]).forEach(key => {
+                table += `<th>${capitalize(key)}</th>`;
+            });
+
+            table += `<th>Actions</th></tr></thead><tbody>`;
+
+            // Generate table rows dynamically
+            data.forEach(row => {
+                table += `<tr>`;
+                Object.values(row).forEach(value => {
+                    table += `<td>${value}</td>`;
+                });
+
+                let recordId = row.CustomerID || row.AccountNUM || row.LoanID || row.TransactionID || 
+                               row.PaymentID || row.CardID || row.InsuranceID || row.ATMID || 
+                               row.AuditID || row.ServiceID || row.DepositorID || row.EmployeeID;
+
+                table += `<td>
+                    <button class="edit-btn" data-type="${dataType}" data-id="${recordId}">Edit</button>
+                    <button class="delete-btn" data-type="${dataType}" data-id="${recordId}">Delete</button>
+                </td></tr>`;
+            });
+
+            table += `</tbody></table>`;
+            $("#data-display").html(table);
+
+            // Attach event listeners for Edit & Delete dynamically
+            $(".edit-btn").click(function () {
+                let dataType = $(this).data("type");
+                let recordId = $(this).data("id");
+                editRecord(dataType, recordId);
+            });
+
+            $(".delete-btn").click(function () {
+                let dataType = $(this).data("type");
+                let recordId = $(this).data("id");
+                deleteRecord(dataType, recordId);
+            });
+        }
+
+        function deleteRecord(dataType, recordId) {
+            if (!confirm(`Are you sure you want to delete this ${dataType} record?`)) return;
+
+            $.ajax({
+                url: `/dashboard/modify/${dataType}/delete/${recordId}/`,
+                type: "POST",
+                headers: { "X-CSRFToken": getCSRFToken() },
+                success: function (response) {
+                    alert(response.message);
+                    fetchBranchData(dataType);
+                },
+                error: function (xhr) {
+                    console.error(`Delete Error:`, xhr.responseText);
+                    alert("Error deleting record.");
+                }
+            });
+        }
+
+        function editRecord(dataType, recordId) {
+            let newValue = prompt(`Enter new values for ${dataType} in JSON format (e.g., {"Balance": 5000}):`);
+            if (!newValue) return;
+
+            let updateData;
+            try {
+                updateData = JSON.parse(newValue);
+            } catch (e) {
+                alert("Invalid input format. Use JSON format.");
+                return;
+            }
+
+            $.ajax({
+                url: `/dashboard/modify/${dataType}/update/${recordId}/`,
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(updateData),
+                headers: { "X-CSRFToken": getCSRFToken() },
+                success: function (response) {
+                    alert(response.message);
+                    fetchBranchData(dataType);
+                },
+                error: function (xhr) {
+                    console.error(`Update Error:`, xhr.responseText);
+                    alert("Error updating record.");
+                }
+            });
+        }
+
+        // Function to fetch CSRF token dynamically
+        function getCSRFToken() {
+            return document.cookie.split("; ").find(row => row.startsWith("csrftoken="))?.split("=")[1];
+        }
+
+        // Helper function to capitalize first letter of strings
+        function capitalize(string) {
+            return string.charAt(0).toUpperCase() + string.slice(1);
+        }
+    </script>
+
+</body>
+</html>

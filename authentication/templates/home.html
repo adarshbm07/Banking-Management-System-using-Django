@@ -1,0 +1,28 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banking System</title>
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <h1>Banking System</h1>
+        <div class="nav-buttons">
+            <button onclick="window.location.href='/auth/branch_login/'">Branch Login</button>
+            <button onclick="window.location.href='/auth/customer_login/'">Customer Login</button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="home-content">
+        <h2>Welcome to Our Banking System</h2>
+        <p>Manage your bank accounts, transactions, and more.</p>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+{% if data %}
+    <table border="1">
+        <tr>
+            {% for field in data.model._meta.fields %}
+                <th>{{ field.verbose_name }}</th>
+            {% endfor %}
+        </tr>
+        {% for item in data %}
+            <tr>
+                {% for field in item._meta.fields %}
+                    <td>{{ item|getattr:field.name }}</td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </table>
+{% else %}
+    <p>No data available.</p>
+{% endif %}

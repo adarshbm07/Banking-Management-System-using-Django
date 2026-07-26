@@ -1,0 +1,63 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/customer_dashboard.css' %}">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <h1>Welcome, {{ customer.FirstName }} {{ customer.LastName }}</h1>
+        <a href="{% url 'customer_logout' %}">
+            <button>Logout</button>
+        </a>
+    </header>
+
+    <div class="dashboard-container">
+        
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h2>Navigation</h2>
+            <div class="sidebar-buttons">
+                <button onclick="loadData('account')">Accounts</button>
+                <button onclick="loadData('transaction')">Transactions</button>
+                <button onclick="loadData('loan')">Loans</button>
+                <button onclick="loadData('insurance')">Insurance</button>
+                <button onclick="loadData('loan_payment')">Loan Payments</button>
+                <button onclick="loadData('payment')">Payments</button>
+                <button onclick="loadData('credit_card')">Credit Cards</button>
+                <button onclick="loadData('atm')">ATMs</button>
+                <button onclick="loadData('audit')">Audits</button>
+                <button onclick="loadData('service')">Services</button>
+                <button onclick="loadData('depositor')">Depositors</button>
+                <button onclick="loadData('account_transaction')">Account Transactions</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <h2>Customer Details</h2>
+            {% if customer %}
+                <p><strong>Customer ID:</strong> {{ customer.CustomerID }}</p>
+                <p><strong>Name:</strong> {{ customer.FirstName }} {{ customer.LastName }}</p>
+                <p><strong>Email:</strong> {{ customer.Email }}</p>
+                <p><strong>Phone:</strong> {{ customer.Phone }}</p>
+            {% else %}
+                <p style="color: red;">Error: Customer details not found.</p>
+            {% endif %}
+
+            <!-- Dynamic Data Display -->
+            <div id="data-display">
+                <p>Select a category to view details.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'js/dashboard.js' %}"></script>  <!-- Load external JavaScript file -->
+</body>
+</html>
